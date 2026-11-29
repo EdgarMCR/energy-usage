@@ -1,0 +1,5 @@
+# Copy to config.toml (git-ignored) and set your home's approximate location.
+# Two decimal places is plenty: the ERA5 weather grid is ~25 km.
+[location]
+latitude = 51.50
+longitude = -0.12
