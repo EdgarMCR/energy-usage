@@ -42,7 +42,10 @@ class ComparisonResult:
     baseline: PeriodData
     comparison: PeriodData
     saving: SavingEstimate
-    matched_days: pd.DataFrame
+    matched_days: pd.DataFrame  # one row per comparison day
+    matches: pd.DataFrame  # one row per (comparison day, baseline day) pair, closest first
+    gas_readings: pd.Series  # half-hourly kWh, both periods
+    hourly_weather: pd.DataFrame
     settings: AnalysisSettings = field(default_factory=AnalysisSettings)
 
 
@@ -63,7 +66,9 @@ def compare_periods(
     )
     matches = matching.match_days(before.profiles, after.profiles, k=settings.matches_per_day)
     summary = matching.summarise_matches(matches, daily[GAS])
-    return ComparisonResult(before, after, saving, summary, settings)
+    return ComparisonResult(
+        before, after, saving, summary, matches, gas_readings, hourly_weather, settings
+    )
 
 
 def build_daily_table(

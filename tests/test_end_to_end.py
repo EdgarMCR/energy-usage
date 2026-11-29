@@ -37,6 +37,10 @@ def test_write_report(two_winters: tuple[pd.DataFrame, pd.Series], tmp_path: Pat
     assert "refurbishment" in text  # introduction present
     assert "30 of 30 days" in text
     assert "Data warnings" not in text
+    assert "Gas(d) = a + b₁·hdh(d)" in text  # general equation
+    assert "Gas(d) = 10.00 + 1.000 × hdh" in text  # fitted baseline equation
+    assert "Matched Nov 24 days (closest first)" in text
+    assert text.count("<img src='annex/") == 30
     for name in CHARTS:
         assert (tmp_path / f"{name}.png").stat().st_size > 0
 

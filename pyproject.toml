@@ -36,6 +36,9 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "C90", "N", "RUF"]
 
+# Maths symbols used deliberately in equations shown to users.
+allowed-confusables = ["×", "−"]
+
 [tool.ruff.lint.mccabe]
 max-complexity = 5
 

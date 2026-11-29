@@ -41,8 +41,19 @@ def summarise_matches(matches: pd.DataFrame, daily_gas: pd.Series) -> pd.DataFra
         mean_distance_c=(DISTANCE, "mean"),
     )
     summary["comparison_kwh"] = daily_gas.reindex(summary.index).to_numpy()
+    summary["matched_days"] = matches.groupby(COMPARISON_DATE)[BASELINE_DATE].agg(_join_dates)
     summary["difference_kwh"] = summary["comparison_kwh"] - summary["matched_baseline_kwh"]
     return summary.dropna()
+
+
+def closest_match(matches: pd.DataFrame, comparison_date: pd.Timestamp) -> pd.Timestamp:
+    """The single most similar baseline day for ``comparison_date``."""
+    rows = matches[matches[COMPARISON_DATE] == comparison_date]
+    return pd.Timestamp(rows.sort_values(DISTANCE)[BASELINE_DATE].iloc[0])
+
+
+def _join_dates(dates: pd.Series) -> str:
+    return ", ".join(f"{pd.Timestamp(d):%a %d %b %Y}" for d in dates)
 
 
 def _candidates(baseline: pd.DataFrame, date: pd.Timestamp, same_day_type: bool) -> pd.DataFrame:

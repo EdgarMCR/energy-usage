@@ -32,6 +32,18 @@ def test_fit_requires_enough_rows() -> None:
         fit_linear(_frame(1, 1, n=2), "gas", ["hdh"])
 
 
+def test_equation_text() -> None:
+    model = fit_linear(_frame(0.5, 10.0), "gas", ["hdh"])
+    assert model.equation("Gas(d)") == "Gas(d) = 10.00 + 0.500 × hdh"
+
+
+def test_equation_shows_negative_terms() -> None:
+    frame = _frame(0.5, 10.0)
+    frame["sun"] = np.random.default_rng(7).uniform(0, 5, len(frame))
+    frame["gas"] -= 2 * frame["sun"]
+    assert "- 2.000 × sun" in fit_linear(frame, "gas", ["hdh", "sun"]).equation()
+
+
 def test_predict() -> None:
     model = fit_linear(_frame(0.5, 10.0), "gas", ["hdh"])
     assert model.predict(pd.DataFrame({"hdh": [100.0]})).iloc[0] == pytest.approx(60.0)

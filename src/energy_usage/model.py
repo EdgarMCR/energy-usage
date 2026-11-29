@@ -25,6 +25,14 @@ class LinearModel:
     def features(self) -> list[str]:
         return list(self.coefficients)
 
+    def equation(self, target: str = "Gas") -> str:
+        """Fitted model as text, e.g. ``Gas = 4.30 + 0.261 × hdh``."""
+        terms = "".join(
+            f" {'-' if value < 0 else '+'} {abs(value):.3f} × {name}"
+            for name, value in self.coefficients.items()
+        )
+        return f"{target} = {self.intercept:.2f}{terms}"
+
     def predict(self, frame: pd.DataFrame) -> pd.Series:
         weights = np.array([self.coefficients[f] for f in self.features])
         values = frame[self.features].to_numpy(dtype=float) @ weights + self.intercept

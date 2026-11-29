@@ -19,6 +19,51 @@ Personal files are git-ignored: `data/` (meter exports), `reports/`, `cache/` an
 
 Hourly weather comes from the Open-Meteo archive (ERA5) and is cached in `cache/`.
 
+## Analysis flow
+
+```mermaid
+flowchart TD
+    subgraph Inputs
+        CSV["Octopus gas CSV<br/>half-hourly kWh"]
+        CFG["config.toml<br/>approx. latitude/longitude"]
+        API["Open-Meteo archive (ERA5)<br/>hourly temp, wind, sun"]
+    end
+
+    CSV -->|meter.load_consumption| GAS["Half-hourly gas<br/>(Europe/London time)"]
+    CFG -->|config.resolve_location| LOC[Location]
+    LOC --> WX
+    API -->|"weather.OpenMeteoClient<br/>+ CachedWeatherSource (cache/)"| WX["Hourly weather"]
+
+    GAS -->|meter.daily_totals| DG["Daily gas<br/>(complete days only)"]
+    WX -->|features.daily_features| DF["Daily features<br/>hdh = Σ max(0, 15.5 °C − T_h)<br/>t_min, wind, sun, weekend"]
+    WX -->|features.daily_temperature_profiles| PR["24-hour temperature<br/>profile per day"]
+
+    DG --> DT["Daily table"]
+    DF --> DT
+    DT -->|"periods.Period.mask<br/>before / after"| SPLIT{{"Baseline period | Comparison period"}}
+
+    SPLIT -->|model.fit_linear| SIG["Energy signature per period<br/>Gas(d) = a + b·hdh(d)"]
+    SIG -->|"model.estimate_saving<br/>baseline model on comparison weather<br/>+ bootstrap 95% CI"| SAV["Weather-normalised saving"]
+    PR --> MATCH
+    SPLIT -->|"matching.match_days<br/>3 nearest by RMS °C, same day type"| MATCH["Matched days"]
+
+    SIG --> CHK["checks.all_warnings<br/>coverage, extrapolation"]
+    SAV --> RES(["analysis.ComparisonResult"])
+    MATCH --> RES
+    CHK --> RES
+    GAS --> RES
+    WX --> RES
+
+    RES -->|report.write_report| HTML["reports/&lt;name&gt;/report.html<br/>intro, model equation, results,<br/>charts, matched-days table"]
+    RES -->|annex.write_annex| ANNEX["annex/*.png<br/>each day vs closest match:<br/>gas, temperature, sun, wind"]
+    ANNEX --> HTML
+    RES -->|cli| OUT["Console summary + warnings"]
+```
+
+Everything between the inputs and `ComparisonResult` is pure; files are read or written only by
+`meter`, `weather`, `config`, `report`/`annex` and `cli`. A GUI would call
+`analysis.compare_periods(...)` and reuse the chart functions in `report`/`annex`.
+
 ## Method
 - **Heating degree-hours (HDH)**: `sum(max(0, 15.5 °C − T_hour))` per local day, so the shape of the
   day matters, not just its mean.
@@ -87,6 +132,7 @@ primary result.
 - Note setpoint changes from now on, so they can later be added as a model feature.
 
 ## Layout
+`config` (private location) · `checks` (data warnings) · `annex` (per-day comparison figures) ·
 `periods` · `meter` (CSV → series) · `weather` (`WeatherSource` protocol, Open-Meteo client, cache)
 · `features` · `model` · `matching` · `analysis` (pure `compare_periods` → `ComparisonResult`; the
 API a GUI should call) · `report` (chart functions draw on a given matplotlib `Axes`) · `cli`.

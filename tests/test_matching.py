@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from energy_usage.matching import BASELINE_DATE, match_days, summarise_matches
+from energy_usage.matching import BASELINE_DATE, closest_match, match_days, summarise_matches
 
 
 def _profiles(dates: list[str], levels: list[float]) -> pd.DataFrame:
@@ -37,3 +37,9 @@ def test_summarise_matches() -> None:
     assert row["matched_baseline_kwh"] == pytest.approx(30.0)
     assert row["difference_kwh"] == pytest.approx(-12.0)
     assert row["mean_distance_c"] == pytest.approx(5.0)
+    assert row["matched_days"] == "Mon 04 Nov 2024, Tue 05 Nov 2024"
+
+
+def test_closest_match() -> None:
+    matches = match_days(BASELINE, _profiles(["2026-11-02"], [9.0]), k=2)
+    assert closest_match(matches, pd.Timestamp("2026-11-02")) == pd.Timestamp("2024-11-05")
